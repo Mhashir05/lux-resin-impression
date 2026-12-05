@@ -1,10 +1,13 @@
 import { formatOrderDate } from "@/lib/orders";
 import { prisma } from "@/lib/prisma";
+import { requireAdminPage } from "@/lib/require-admin-page";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminCustomersPage() {
+  await requireAdminPage();
+
   const customers = await prisma.customer.findMany({
     orderBy: { createdAt: "desc" },
     include: { _count: { select: { orders: true } } },

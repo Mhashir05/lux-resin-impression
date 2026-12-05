@@ -3,6 +3,7 @@ import PaymentStatusBadge from "@/components/PaymentStatusBadge";
 import { ORDER_STATUSES, PAYMENT_METHOD_LABELS } from "@/lib/constants";
 import { formatOrderDate, formatPKR, shortOrderId } from "@/lib/orders";
 import { prisma } from "@/lib/prisma";
+import { requireAdminPage } from "@/lib/require-admin-page";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,8 @@ export default async function AdminOrdersPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
+  await requireAdminPage();
+
   const { status: statusParam } = await searchParams;
   const activeStatus =
     typeof statusParam === "string" &&

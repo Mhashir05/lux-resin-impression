@@ -1,6 +1,7 @@
 import DeleteProductButton from "@/components/DeleteProductButton";
 import ToggleExclusiveButton from "@/components/ToggleExclusiveButton";
 import { prisma } from "@/lib/prisma";
+import { requireAdminPage } from "@/lib/require-admin-page";
 import { Pencil } from "lucide-react";
 import Link from "next/link";
 
@@ -11,6 +12,8 @@ export default async function AdminProductsPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
+  await requireAdminPage();
+
   const { exclusive } = await searchParams;
   const exclusiveOnly = exclusive === "true";
 

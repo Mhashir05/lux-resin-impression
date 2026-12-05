@@ -1,16 +1,14 @@
-import { auth } from "@/lib/auth";
 import { AVAILABILITY, CATEGORIES } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/require-admin";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const adminAuth = await requireAdmin();
+  if (!adminAuth.ok) return adminAuth.response;
 
   const { id } = await params;
 
@@ -86,10 +84,8 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const adminAuth = await requireAdmin();
+  if (!adminAuth.ok) return adminAuth.response;
 
   const { id } = await params;
 

@@ -1,5 +1,5 @@
-import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/require-admin";
 import { NextRequest, NextResponse } from "next/server";
 
 const MAX_ITEMS = 200; // generous — there are 26 known keys today
@@ -19,10 +19,8 @@ function isContentItem(value: unknown): value is ContentItem {
 
 // Batch upsert: the admin edits several Site Content fields and saves once.
 export async function PATCH(request: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const adminAuth = await requireAdmin();
+  if (!adminAuth.ok) return adminAuth.response;
 
   let body: unknown;
   try {

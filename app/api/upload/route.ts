@@ -1,15 +1,13 @@
-import { auth } from "@/lib/auth";
 import { uploadProductImage } from "@/lib/cloudinary";
+import { requireAdmin } from "@/lib/require-admin";
 import { NextRequest, NextResponse } from "next/server";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5MB per image
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 export async function POST(request: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const adminAuth = await requireAdmin();
+  if (!adminAuth.ok) return adminAuth.response;
 
   let formData: FormData;
   try {

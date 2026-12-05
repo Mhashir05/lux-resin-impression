@@ -11,6 +11,7 @@ import {
   shortOrderId,
 } from "@/lib/orders";
 import { prisma } from "@/lib/prisma";
+import { requireAdminPage } from "@/lib/require-admin-page";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -21,6 +22,8 @@ export default async function AdminOrderDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireAdminPage();
+
   const { id } = await params;
   const order = await prisma.order.findUnique({
     where: { id },

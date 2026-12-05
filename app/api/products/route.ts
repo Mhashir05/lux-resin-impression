@@ -1,14 +1,12 @@
-import { auth } from "@/lib/auth";
 import { AVAILABILITY, CATEGORIES } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/require-admin";
 import { generateSlug } from "@/lib/slug";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const adminAuth = await requireAdmin();
+  if (!adminAuth.ok) return adminAuth.response;
 
   try {
     const body = await request.json();

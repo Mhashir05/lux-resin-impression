@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { prisma } from "../../lib/prisma";
+import { requireAdminPage } from "../../lib/require-admin-page";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
+  await requireAdminPage();
+
   const totalProducts = await prisma.product.count();
   const totalOrders = await prisma.order.count();
   const newOrders = await prisma.order.count({ where: { status: "New" } });

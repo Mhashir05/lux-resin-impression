@@ -1,6 +1,7 @@
 import OrderStatusBadge from "@/components/OrderStatusBadge";
 import { formatOrderDate, formatPKR } from "@/lib/orders";
 import { prisma } from "@/lib/prisma";
+import { requireAdminPage } from "@/lib/require-admin-page";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -11,6 +12,8 @@ export default async function AdminCustomerDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireAdminPage();
+
   const { id } = await params;
   const customer = await prisma.customer.findUnique({
     where: { id },
