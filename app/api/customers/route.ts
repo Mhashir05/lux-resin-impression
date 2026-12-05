@@ -1,11 +1,15 @@
 import { prisma } from "@/lib/prisma";
 import { hashPassword, MIN_PASSWORD_LENGTH, passwordTooShortError } from "@/lib/password";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { readString } from "@/lib/validation";
 import { NextRequest, NextResponse } from "next/server";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(request: NextRequest) {
+  const limited = rateLimit(`signup:${clientIp(request)}`, { limit: 5, windowMs: 60 * 60 * 1000 });
+  if (limited) return limited;
+
   let body: unknown;
   try {
     body = await request.json();

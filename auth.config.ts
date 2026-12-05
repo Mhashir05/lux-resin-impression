@@ -2,7 +2,13 @@ import type { NextAuthConfig } from "next-auth";
 
 // Shared between proxy.ts (edge) and lib/auth.ts (Node, with providers) — keep
 // this free of bcrypt/Prisma so it stays edge-compatible.
+const ADMIN_SESSION_MS = 12 * 60 * 60 * 1000;
+
 export const authConfig: NextAuthConfig = {
+  session: {
+    strategy: "jwt",
+    maxAge: 7 * 24 * 60 * 60,
+  },
   pages: {
     signIn: "/admin/login",
   },
@@ -22,6 +28,11 @@ export const authConfig: NextAuthConfig = {
     jwt({ token, user }) {
       if (user) {
         token.role = user.role;
+        if (user.role === "admin") token.adminExpiresAt = Date.now() + ADMIN_SESSION_MS;
+      }
+      // Absolute cap, unlike maxAge which slides forward on every session read.
+      if (token.role === "admin" && (typeof token.adminExpiresAt !== "number" || Date.now() > token.adminExpiresAt)) {
+        return null;
       }
       return token;
     },

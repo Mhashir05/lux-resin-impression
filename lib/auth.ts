@@ -62,9 +62,6 @@ const result = NextAuth({
       },
     }),
   ],
-  session: {
-    strategy: "jwt",
-  },
 });
 
 export const handlers = result.handlers;

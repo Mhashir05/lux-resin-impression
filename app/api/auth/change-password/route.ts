@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, MIN_PASSWORD_LENGTH, passwordTooShortError } from "@/lib/password";
+import { rateLimit } from "@/lib/rate-limit";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
@@ -9,6 +10,12 @@ export async function POST(request: NextRequest) {
   if (!session || session.user.role !== "customer") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const limited = rateLimit(`change-password:${session.user.id}`, {
+    limit: 5,
+    windowMs: 15 * 60 * 1000,
+  });
+  if (limited) return limited;
 
   let body: unknown;
   try {

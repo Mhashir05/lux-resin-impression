@@ -1,8 +1,13 @@
 import { prisma } from "@/lib/prisma";
 import { hashPassword, MIN_PASSWORD_LENGTH, passwordTooShortError } from "@/lib/password";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { hashResetToken } from "@/lib/reset-token";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
+  const limited = rateLimit(`reset:${clientIp(request)}`, { limit: 10, windowMs: 60 * 60 * 1000 });
+  if (limited) return limited;
+
   let body: unknown;
   try {
     body = await request.json();
@@ -24,7 +29,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: passwordTooShortError() }, { status: 400 });
   }
 
-  const customer = await prisma.customer.findFirst({ where: { resetToken: token } });
+  const customer = await prisma.customer.findFirst({
+    where: { resetToken: hashResetToken(token) },
+  });
 
   if (!customer || !customer.resetTokenExpiresAt || customer.resetTokenExpiresAt < new Date()) {
     return NextResponse.json(

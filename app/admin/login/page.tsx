@@ -22,7 +22,11 @@ export default function AdminLoginPage() {
     });
 
     if (res?.error) {
-      setError("Invalid email or password.");
+      setError(
+        res.code === "rate_limited"
+          ? "Too many failed attempts. Please wait 15 minutes and try again."
+          : "Invalid email or password."
+      );
       setLoading(false);
     } else {
       router.push("/admin");

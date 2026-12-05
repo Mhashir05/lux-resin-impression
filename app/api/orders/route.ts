@@ -9,6 +9,7 @@ import {
   parseShippingDetails,
 } from "../../../lib/order-creation";
 import { prisma } from "../../../lib/prisma";
+import { rateLimit } from "../../../lib/rate-limit";
 
 const MANUAL_PAYMENT_METHODS = PAYMENT_METHODS.filter((m) => m !== "Safepay");
 
@@ -28,6 +29,12 @@ export async function POST(request: Request) {
         { status: 401 }
       );
     }
+
+    const limited = rateLimit(`orders:${session.user.id}`, {
+      limit: 20,
+      windowMs: 60 * 60 * 1000,
+    });
+    if (limited) return limited;
 
     let body: unknown;
     try {

@@ -1,13 +1,29 @@
 import { uploadProductImage } from "@/lib/cloudinary";
+import { rateLimit } from "@/lib/rate-limit";
 import { requireAdmin } from "@/lib/require-admin";
 import { NextRequest, NextResponse } from "next/server";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5MB per image
-const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+// file.type is whatever the browser (or attacker) claims, so sniff the bytes.
+function isJpegPngOrWebp(bytes: Buffer): boolean {
+  const isJpeg = bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  const isPng = bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  const isWebp =
+    bytes.subarray(0, 4).toString("latin1") === "RIFF" &&
+    bytes.subarray(8, 12).toString("latin1") === "WEBP";
+  return isJpeg || isPng || isWebp;
+}
 
 export async function POST(request: NextRequest) {
   const adminAuth = await requireAdmin();
   if (!adminAuth.ok) return adminAuth.response;
+
+  const limited = rateLimit(`upload:${adminAuth.session.user.id}`, {
+    limit: 30,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (limited) return limited;
 
   let formData: FormData;
   try {
@@ -28,28 +44,26 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const buffers: Buffer[] = [];
   for (const file of files) {
-    if (!ALLOWED_TYPES.has(file.type)) {
-      return NextResponse.json(
-        { error: `"${file.name}" is not a JPG, PNG or WEBP image` },
-        { status: 400 }
-      );
-    }
     if (file.size > MAX_FILE_BYTES) {
       return NextResponse.json(
         { error: `"${file.name}" is larger than 5MB` },
         { status: 400 }
       );
     }
+    const buffer = Buffer.from(await file.arrayBuffer());
+    if (!isJpegPngOrWebp(buffer)) {
+      return NextResponse.json(
+        { error: `"${file.name}" is not a JPG, PNG or WEBP image` },
+        { status: 400 }
+      );
+    }
+    buffers.push(buffer);
   }
 
   try {
-    const urls = await Promise.all(
-      files.map(async (file) => {
-        const buffer = Buffer.from(await file.arrayBuffer());
-        return uploadProductImage(buffer);
-      })
-    );
+    const urls = await Promise.all(buffers.map((buffer) => uploadProductImage(buffer)));
 
     return NextResponse.json({ success: true, urls });
   } catch (error) {

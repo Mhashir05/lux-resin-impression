@@ -28,7 +28,11 @@ export default function CustomerLoginForm({ redirectTo }: { redirectTo: string |
     const res = await signIn("customer", { email, password, redirect: false });
 
     if (res?.error) {
-      setError("Invalid email or password.");
+      setError(
+        res.code === "rate_limited"
+          ? "Too many failed attempts. Please wait 15 minutes and try again."
+          : "Invalid email or password."
+      );
       setLoading(false);
     } else {
       router.push(safeRedirectTarget(redirectTo));
